@@ -1,0 +1,223 @@
+﻿# X25519 Diffie-Hellman (RFC 7748) over Curve25519.
+#
+#   from x25519 import x25519, x25519_public_key, x25519_shared
+#   pub = x25519_public_key(private)            # private: 32 random bytes
+#   secret = x25519_shared(private, peer_pub)   # ValueError if the result is all zero
+#
+# Field elements mod 2**255 - 19 are 15 limbs of 17 bits (exactly 255 bits, so
+# the reduction folds with a factor 19). Products stay below 2**49 in a plain
+# int. The Montgomery ladder does the same operations for every scalar bit and
+# swaps with masks: no branch, loop count or table index depends on the secret
+# scalar. See the README for what that does and does not guarantee.
+
+N: int = 15
+MASK: int = 0x1FFFF
+
+def fe_zero() -> list[int]:
+    return [0] * 15
+
+def fe_one() -> list[int]:
+    r = [0] * 15
+    r[0] = 1
+    return r
+
+def fe_copy(a: list[int]) -> list[int]:
+    out: list[int] = []
+    for v in a:
+        out.append(v)
+    return out
+
+# Propagate carries; the carry out of limb 14 re-enters limb 0 times 19.
+def fe_carry(a: list[int]) -> list[int]:
+    r = fe_copy(a)
+    k = 0
+    while k < 2:
+        i = 0
+        while i < 14:
+            c = r[i] >> 17
+            r[i] = r[i] - (c << 17)
+            r[i + 1] = r[i + 1] + c
+            i = i + 1
+        c = r[14] >> 17
+        r[14] = r[14] - (c << 17)
+        r[0] = r[0] + 19 * c
+        k = k + 1
+    return r
+
+def fe_add(a: list[int], b: list[int]) -> list[int]:
+    out: list[int] = []
+    i = 0
+    while i < 15:
+        out.append(a[i] + b[i])
+        i = i + 1
+    return out
+
+# a - b + 4p, so every limb stays non-negative for inputs with limbs < 2**19.
+def fe_sub(a: list[int], b: list[int]) -> list[int]:
+    out: list[int] = []
+    out.append(a[0] + 0x7FFB4 - b[0])
+    i = 1
+    while i < 15:
+        out.append(a[i] + 0x7FFFC - b[i])
+        i = i + 1
+    return out
+
+def fe_mul(a: list[int], b: list[int]) -> list[int]:
+    t = [0] * 29
+    i = 0
+    while i < 15:
+        ai = a[i]
+        j = 0
+        while j < 15:
+            t[i + j] = t[i + j] + ai * b[j]
+            j = j + 1
+        i = i + 1
+    i = 0
+    while i < 14:
+        t[i] = t[i] + 19 * t[i + 15]
+        i = i + 1
+    return fe_carry(t[0:15])
+
+def fe_mul_small(a: list[int], s: int) -> list[int]:
+    out: list[int] = []
+    for v in a:
+        out.append(v * s)
+    return fe_carry(out)
+
+def fe_sq(a: list[int]) -> list[int]:
+    return fe_mul(a, a)
+
+def fe_sq_n(a: list[int], n: int) -> list[int]:
+    r = a
+    i = 0
+    while i < n:
+        r = fe_sq(r)
+        i = i + 1
+    return r
+
+# a^(p-2) with the standard addition chain for 2**255 - 21.
+def fe_invert(z: list[int]) -> list[int]:
+    z2 = fe_sq(z)
+    z9 = fe_mul(fe_sq_n(z2, 2), z)
+    z11 = fe_mul(z9, z2)
+    z_5_0 = fe_mul(fe_sq(z11), z9)
+    z_10_0 = fe_mul(fe_sq_n(z_5_0, 5), z_5_0)
+    z_20_0 = fe_mul(fe_sq_n(z_10_0, 10), z_10_0)
+    z_40_0 = fe_mul(fe_sq_n(z_20_0, 20), z_20_0)
+    z_50_0 = fe_mul(fe_sq_n(z_40_0, 10), z_10_0)
+    z_100_0 = fe_mul(fe_sq_n(z_50_0, 50), z_50_0)
+    z_200_0 = fe_mul(fe_sq_n(z_100_0, 100), z_100_0)
+    z_250_0 = fe_mul(fe_sq_n(z_200_0, 50), z_50_0)
+    return fe_mul(fe_sq_n(z_250_0, 5), z11)
+
+# Swap a and b when `swap` is 1; leave them when it is 0. Same work either way.
+def fe_cswap(a: list[int], b: list[int], swap: int) -> None:
+    mask = 0 - swap
+    i = 0
+    while i < 15:
+        t = mask & (a[i] ^ b[i])
+        a[i] = a[i] ^ t
+        b[i] = b[i] ^ t
+        i = i + 1
+
+def fe_from_bytes(b: list[int]) -> list[int]:
+    # 32 bytes little endian; the top bit (bit 255) is masked off (RFC 7748 section 5).
+    r = [0] * 15
+    i = 0
+    while i < 255:
+        byte = b[i >> 3]
+        if i == 248:
+            byte = byte & 127
+        bit = (byte >> (i & 7)) & 1
+        r[i // 17] = r[i // 17] | (bit << (i % 17))
+        i = i + 1
+    return r
+
+# Canonical little-endian encoding of a field element (fully reduced mod p).
+def fe_to_bytes(a: list[int]) -> list[int]:
+    r = fe_carry(a)
+    # value < 2**255 + small; decide whether r >= p by adding 19 and looking at bit 255
+    v = fe_copy(r)
+    v[0] = v[0] + 19
+    i = 0
+    while i < 14:
+        c = v[i] >> 17
+        v[i] = v[i] & MASK
+        v[i + 1] = v[i + 1] + c
+        i = i + 1
+    q = v[14] >> 17
+    # r + 19*q, then drop bit 255
+    r[0] = r[0] + 19 * q
+    i = 0
+    while i < 14:
+        c = r[i] >> 17
+        r[i] = r[i] & MASK
+        r[i + 1] = r[i + 1] + c
+        i = i + 1
+    r[14] = r[14] & MASK
+    out = [0] * 32
+    i = 0
+    while i < 255:
+        bit = (r[i // 17] >> (i % 17)) & 1
+        out[i >> 3] = out[i >> 3] | (bit << (i & 7))
+        i = i + 1
+    return out
+
+def x25519(k: list[int], u: list[int]) -> list[int]:
+    # RFC 7748 X25519(k, u): scalar k (32 bytes, clamped here) times the point
+    # with u-coordinate u (32 bytes). Returns 32 bytes. ValueError on wrong lengths.
+    if len(k) != 32 or len(u) != 32:
+        raise ValueError("x25519: scalar and point must be 32 bytes")
+    e = fe_copy(k)
+    e[0] = e[0] & 248
+    e[31] = (e[31] & 127) | 64
+    x1 = fe_from_bytes(u)
+    x2 = fe_one()
+    z2 = fe_zero()
+    x3 = fe_copy(x1)
+    z3 = fe_one()
+    swap = 0
+    t = 254
+    while t >= 0:
+        kt = (e[t >> 3] >> (t & 7)) & 1
+        swap = swap ^ kt
+        fe_cswap(x2, x3, swap)
+        fe_cswap(z2, z3, swap)
+        swap = kt
+        a = fe_add(x2, z2)
+        aa = fe_sq(a)
+        b = fe_sub(x2, z2)
+        bb = fe_sq(b)
+        ee = fe_sub(aa, bb)
+        c = fe_add(x3, z3)
+        d = fe_sub(x3, z3)
+        da = fe_mul(d, a)
+        cb = fe_mul(c, b)
+        x3 = fe_sq(fe_add(da, cb))
+        z3 = fe_mul(x1, fe_sq(fe_sub(da, cb)))
+        x2 = fe_mul(aa, bb)
+        z2 = fe_mul(ee, fe_add(aa, fe_mul_small(ee, 121665)))
+        t = t - 1
+    fe_cswap(x2, x3, swap)
+    fe_cswap(z2, z3, swap)
+    return fe_to_bytes(fe_mul(x2, fe_invert(z2)))
+
+def x25519_basepoint() -> list[int]:
+    out = [0] * 32
+    out[0] = 9
+    return out
+
+def x25519_public_key(private: list[int]) -> list[int]:
+    return x25519(private, x25519_basepoint())
+
+def x25519_shared(private: list[int], peer_public: list[int]) -> list[int]:
+    # Diffie-Hellman shared secret. Raises ValueError when the result is all
+    # zero (the peer sent a low-order point): TLS and Go's crypto/ecdh reject
+    # it, and so does this.
+    s = x25519(private, peer_public)
+    acc = 0
+    for b in s:
+        acc = acc | b
+    if acc == 0:
+        raise ValueError("x25519: low-order point, shared secret is zero")
+    return s

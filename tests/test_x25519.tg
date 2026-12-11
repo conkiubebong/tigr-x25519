@@ -1,0 +1,68 @@
+﻿# X25519 tests: RFC 7748 vectors, Diffie-Hellman agreement, low-order rejection,
+# and 131 differential vectors from Go (curve25519, crypto/ecdh) re-checked by x25519-dalek.
+# Run from the repository root: daomai run --path . --path tests tests/test_x25519.tg
+from support import Checker, unhex, tohex, read_lines
+from x25519 import x25519, x25519_public_key, x25519_shared
+
+c = Checker()
+
+# RFC 7748 section 5.2
+c.eq("5.2 v1", tohex(x25519(unhex("a546e36bf0527c9d3b16154b82465edd62144c0ac1fc5a18506a2244ba449ac4"), unhex("e6db6867583030db3594c1a424b15f7c726624ec26b3353b10a903a6d0ab1c4c"))), "c3da55379de9c6908e94ea4df28d084f32eccf03491c71f754b4075577a28552")
+c.eq("5.2 v2", tohex(x25519(unhex("4b66e9d4d1b4673c5ad22691957d6af5c11b6421e0ea01d42ca4169e7918ba0d"), unhex("e5210f12786811d3f4b7959d0538ae2c31dbe7106fc03c3efc4cd549c715a493"))), "95cbde9476e8907d7aade45cb4b873f88b595a68799fa152e6f8f7647aac7957")
+# iterated: after 1 iteration (k = u = 9)
+nine = unhex("0900000000000000000000000000000000000000000000000000000000000000")
+c.eq("5.2 iter 1", tohex(x25519(nine, nine)), "422c8e7a6227d7bca1350b3e2bb7279f7897b87bb6854b783c60e80311ae3079")
+# RFC 7748 section 6.1 Diffie-Hellman
+a_priv = unhex("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a")
+b_priv = unhex("5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb")
+a_pub = x25519_public_key(a_priv)
+b_pub = x25519_public_key(b_priv)
+c.eq("6.1 alice pub", tohex(a_pub), "8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a")
+c.eq("6.1 bob pub", tohex(b_pub), "de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f")
+c.eq("6.1 shared a", tohex(x25519_shared(a_priv, b_pub)), "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742")
+c.eq("6.1 shared b", tohex(x25519_shared(b_priv, a_pub)), "4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742")
+
+# Low-order points give an all-zero secret, which x25519_shared refuses.
+zero_u: list[int] = unhex("0000000000000000000000000000000000000000000000000000000000000000")
+rejected = False
+try:
+    x25519_shared(a_priv, zero_u)
+except ValueError:
+    rejected = True
+c.check("zero point rejected", rejected)
+c.check("x25519 raw returns zeros", tohex(x25519(a_priv, zero_u)) == "0000000000000000000000000000000000000000000000000000000000000000")
+bad_len = False
+try:
+    x25519([1, 2], nine)
+except ValueError:
+    bad_len = True
+c.check("bad length", bad_len)
+
+# Differential vectors.
+n = 0
+for line in read_lines("tests/vectors/x25519.txt"):
+    f = line.split("\t")
+    ok = False
+    if f[0] == "x25519":
+        got = tohex(x25519(unhex(f[1]), unhex(f[2])))
+        if f[3] == "error":
+            ok = got == "0000000000000000000000000000000000000000000000000000000000000000"
+            raised = False
+            try:
+                x25519_shared(unhex(f[1]), unhex(f[2]))
+            except ValueError:
+                raised = True
+            c.check("error line raises " + str(n), raised)
+        else:
+            ok = got == f[3]
+    if f[0] == "ecdh":
+        pub_b = x25519_public_key(unhex(f[2]))
+        ok = tohex(x25519_public_key(unhex(f[1]))) == f[3] and tohex(x25519_shared(unhex(f[1]), pub_b)) == f[4]
+    if f[0] == "base":
+        ok = tohex(x25519_public_key(unhex(f[1]))) == f[2]
+    c.check("vector line " + str(n) + " " + f[0], ok)
+    n = n + 1
+print("differential vectors: " + str(n))
+
+import sys
+sys.exit(c.finish())

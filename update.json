@@ -1,10 +1,14 @@
 {
-  "name": "tigr-x25519",
-  "description": "X25519 key exchange (RFC 7748).",
-  "latest": "",
-  "versions": {},
-  "imports": [
-    "x25519"
-  ],
-  "verified_targets": []
+    "name":  "tigr-x25519",
+    "description":  "X25519 Diffie-Hellman key exchange (RFC 7748) for Tigr.",
+    "latest":  "",
+    "versions":  {
+
+                 },
+    "imports":  [
+                    "x25519"
+                ],
+    "verified_targets":  [
+
+                         ]
 }

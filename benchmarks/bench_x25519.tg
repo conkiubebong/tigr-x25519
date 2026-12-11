@@ -1,0 +1,18 @@
+﻿# Time per X25519 scalar multiplication.
+#   daomai build benchmarks/bench_x25519.tg --path . --release -o bench.exe
+import time
+from x25519 import x25519, x25519_public_key
+
+def main() -> None:
+    k: list[int] = []
+    for i in range(32):
+        k.append(i + 1)
+    u = x25519_public_key(k)
+    t0: float = time.monotonic()
+    n = 50
+    for i in range(n):
+        u = x25519(k, u)
+    t1: float = time.monotonic()
+    print("x25519: " + str((t1 - t0) / n * 1000.0) + " ms per scalar multiplication, " + str(n / (t1 - t0)) + " per second")
+
+main()

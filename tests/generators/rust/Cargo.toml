@@ -1,0 +1,9 @@
+[package]
+name = "x25519check"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+x25519-dalek = "2"
+hex = "0.4"
+
