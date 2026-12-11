@@ -1,15 +1,15 @@
-# tigr-ntp
+# tigr-x25519
 
-NTP and SNTP client: packet codec, clock offset and round-trip estimation.
+X25519 key exchange (RFC 7748).
 
 ## Install
 
 ```sh
-daomai install tigr-ntp
+daomai install tigr-x25519
 ```
 
 ## Import
 
 ```python
-import ntp
+import x25519
 ```

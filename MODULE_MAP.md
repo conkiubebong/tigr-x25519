@@ -2,7 +2,7 @@
 
 ## Capabilities
 
-Distribution `tigr-ntp` exposes `import ntp`.
+Distribution `tigr-x25519` exposes `import x25519`.
 
 | Capability | Public API | Verified targets |
 | --- | --- | --- |

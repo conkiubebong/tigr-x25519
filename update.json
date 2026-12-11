@@ -1,10 +1,10 @@
 {
-  "name": "tigr-ntp",
-  "description": "NTP and SNTP client: packet codec, clock offset and round-trip estimation.",
+  "name": "tigr-x25519",
+  "description": "X25519 key exchange (RFC 7748).",
   "latest": "",
   "versions": {},
   "imports": [
-    "ntp"
+    "x25519"
   ],
   "verified_targets": []
 }
