@@ -1,0 +1,10 @@
+{
+  "name": "tigr-ntp",
+  "description": "NTP and SNTP client: packet codec, clock offset and round-trip estimation.",
+  "latest": "",
+  "versions": {},
+  "imports": [
+    "ntp"
+  ],
+  "verified_targets": []
+}
