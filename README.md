@@ -1,55 +1,47 @@
 ﻿# tigr-x25519
 
-X25519 Diffie-Hellman key exchange (RFC 7748) for Tigr.
+X25519 Diffie-Hellman key exchange (RFC 7748) over Curve25519, implemented in pure Tigr with a constant-time Montgomery ladder. Works on Windows and Linux.
 
-## Capabilities
+## Install
 
-Install with `daomai install tigr-x25519`. Import: `x25519`. No dependencies. Verified targets: Windows x64 and Linux x64.
+```
+daomai install tigr-x25519
+```
 
-| Task | Public API |
-| --- | --- |
-| Public key from a private key | `x25519_public_key(private)` |
-| Shared secret, rejecting low-order points | `x25519_shared(private, peer_public)` (raises `ValueError` on an all-zero result) |
-| The raw RFC 7748 function | `x25519(k, u)`, `x25519_basepoint()` |
-
-All values are `list[int]` of 32 bytes.
+## Quick start
 
 ```tigr
-from x25519 import x25519_public_key, x25519_shared
+import x25519
 
-alice_pub = x25519_public_key(alice_private)
-secret = x25519_shared(alice_private, bob_pub)
+# Generate a key pair (private must be 32 random bytes)
+private: list[int] = get_random_bytes(32)
+public: list[int] = x25519.x25519_public_key(private)
+
+# Compute a shared secret from your private key and the peer's public key
+secret: list[int] = x25519.x25519_shared(private, peer_public)
 ```
 
-The private key is 32 random bytes from a cryptographically secure source (this module has none; `random.randint` is not one). Clamping is applied inside, as RFC 7748 specifies. Use the raw `x25519` only when you check for the all-zero output yourself; TLS and Go's `crypto/ecdh` reject it.
+## API
 
-## Design
+### `x25519_public_key(private: list[int]) -> list[int]`
+Multiply the Curve25519 basepoint by the 32-byte scalar `private`. Returns the 32-byte public key.
 
-- **Field**: 15 limbs of 17 bits, exactly 255 bits, so the reduction is a fold by 19. Products stay under 2^49 in Tigr's checked 64-bit `int`, so an overflow would trap rather than corrupt silently.
-- **Ladder**: the RFC 7748 Montgomery ladder over all 255 bits, constant-time swap by mask.
-- **Not ported**: the original libraries use 128-bit limb products or SIMD; Tigr's 128-bit integers are software-emulated, so the 17-bit radix is both simpler and faster here.
+### `x25519_shared(private: list[int], peer_public: list[int]) -> list[int]`
+Compute the 32-byte shared secret. Raises `ValueError` if the result is the all-zero point (low-order point check), consistent with TLS and Go's `crypto/ecdh`.
 
-## Constant time
+### `x25519(k: list[int], u: list[int]) -> list[int]`
+Raw RFC 7748 `X25519(k, u)`: scalar `k` times the point with u-coordinate `u`, both 32 bytes. Raises `ValueError` on wrong lengths.
 
-No branch, loop count or table index depends on the scalar: the ladder runs the same operations for every bit and swaps with masks; the inversion uses a fixed addition chain. Encoding uses a mask-based final reduction. Not claimed: anything about the machine code, or timing on real hardware (not measured).
+### `x25519_basepoint() -> list[int]`
+Returns the 32-byte Curve25519 basepoint `[9, 0, …, 0]`.
 
-## Performance
+## Platform support
 
-Native release build, DaoMai 0.2.4, Windows x64: 7.8 ms per scalar multiplication (about 128 per second). `benchmarks/bench_x25519.tg`.
+| Platform | Status |
+|----------|--------|
+| Windows x64 | ✅ |
+| Linux x64 | ✅ |
+| Android ARM64 | ❌ |
 
-## Tests
-
-```sh
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/run_tests.ps1
-```
-
-`tests/test_x25519.tg`: 171 checks, all pass on Windows x64 and as a native Linux x64 binary under WSL Debian. RFC 7748 section 5.2 (two vectors and the first iteration) and section 6.1 (both parties), low-order and bad-length rejection, and 131 differential vectors: random scalars and points, edge points (0, 1, p-1, p, p+1, 2^255-1, points with the top bit set, the low-order points), edge scalars, ECDH pairs and base-point multiplication. They come from Go `golang.org/x/crypto/curve25519` and `crypto/ecdh` and were re-checked by Rust `x25519-dalek` 2. Generators: `tests/generators/`.
-
-## Origin
-
-Implemented from RFC 7748. Behavior compared with Go (BSD-3-Clause) and `x25519-dalek` (BSD-3-Clause); no code was copied.
-
-## Licenses
-
-- [LICENSE-MIT](LICENSE-MIT)
-- [LICENSE-APACHE](LICENSE-APACHE)
+## License
+MIT or Apache-2.0 — see LICENSE files.
