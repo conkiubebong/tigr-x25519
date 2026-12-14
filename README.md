@@ -1,6 +1,6 @@
 ﻿# tigr-x25519
 
-X25519 Diffie-Hellman key exchange (RFC 7748) over Curve25519, implemented in pure Tigr with a constant-time Montgomery ladder. Works on Windows and Linux.
+X25519 Diffie-Hellman key exchange (RFC 7748) over Curve25519, written in pure Tigr with a Montgomery ladder that does not branch on the secret scalar (see the [limits](x25519/docs/security.md)). For Windows x64 and Linux x64.
 
 ## Install
 
@@ -11,37 +11,29 @@ daomai install tigr-x25519
 ## Quick start
 
 ```tigr
-import x25519
+from x25519 import x25519_public_key, x25519_shared
 
-# Generate a key pair (private must be 32 random bytes)
-private: list[int] = get_random_bytes(32)
-public: list[int] = x25519.x25519_public_key(private)
+def main() -> None:
+    # Demo keys only. A real private key is 32 bytes from a secure random generator.
+    alice_private: list[int] = [1] * 32
+    bob_private: list[int] = [2] * 32
 
-# Compute a shared secret from your private key and the peer's public key
-secret: list[int] = x25519.x25519_shared(private, peer_public)
+    alice_public = x25519_public_key(alice_private)
+    bob_public = x25519_public_key(bob_private)
+
+    alice_secret = x25519_shared(alice_private, bob_public)
+    bob_secret = x25519_shared(bob_private, alice_public)
+    print(alice_secret == bob_secret)    # True
+
+main()
 ```
 
-## API
+Keys and secrets are `list[int]` of 32 bytes (0 to 255).
 
-### `x25519_public_key(private: list[int]) -> list[int]`
-Multiply the Curve25519 basepoint by the 32-byte scalar `private`. Returns the 32-byte public key.
+## Imports
 
-### `x25519_shared(private: list[int], peer_public: list[int]) -> list[int]`
-Compute the 32-byte shared secret. Raises `ValueError` if the result is the all-zero point (low-order point check), consistent with TLS and Go's `crypto/ecdh`.
+| Import | Gives | Page |
+|---|---|---|
+| `x25519` | public keys, shared secrets, the raw X25519 function | [Key exchange](x25519/docs/key-exchange.md), [API](x25519/docs/api.md) |
 
-### `x25519(k: list[int], u: list[int]) -> list[int]`
-Raw RFC 7748 `X25519(k, u)`: scalar `k` times the point with u-coordinate `u`, both 32 bytes. Raises `ValueError` on wrong lengths.
-
-### `x25519_basepoint() -> list[int]`
-Returns the 32-byte Curve25519 basepoint `[9, 0, …, 0]`.
-
-## Platform support
-
-| Platform | Status |
-|----------|--------|
-| Windows x64 | ✅ |
-| Linux x64 | ✅ |
-| Android ARM64 | ❌ |
-
-## License
-MIT or Apache-2.0 — see LICENSE files.
+Full index: [x25519/docs/README.md](x25519/docs/README.md). Licence: MIT or Apache-2.0 ([MIT](x25519/LICENSE-MIT), [Apache-2.0](x25519/LICENSE-APACHE)).

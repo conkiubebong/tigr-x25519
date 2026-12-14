@@ -1,5 +1,5 @@
 ﻿# Time per X25519 scalar multiplication.
-#   daomai build benchmarks/bench_x25519.tg --path . --release -o bench.exe
+#   daomai build tests/benchmarks/bench_x25519.tg --path . --release -o bench.exe
 import time
 from x25519 import x25519, x25519_public_key
 

@@ -8,7 +8,7 @@
 # the reduction folds with a factor 19). Products stay below 2**49 in a plain
 # int. The Montgomery ladder does the same operations for every scalar bit and
 # swaps with masks: no branch, loop count or table index depends on the secret
-# scalar. See the README for what that does and does not guarantee.
+# scalar. See docs/security.md for what that does and does not guarantee.
 
 N: int = 15
 MASK: int = 0x1FFFF
