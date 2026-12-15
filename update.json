@@ -1,12 +1,18 @@
 {
   "name": "tigr_x25519",
   "description": "X25519 Diffie-Hellman key exchange (RFC 7748) for Tigr.",
-  "latest": "v0.1.0",
+  "latest": "v0.2.0",
   "versions": {
     "v0.1.0": {
       "url": "https://github.com/conkiubebong/tigr-x25519/releases/download/v0.1.0/tigr-x25519-v0.1.0.zip",
       "sha256": "5f139dc9b05c6d7948c154cce29cd12f21d59ac4200b38dcaa581b5df0246d3c",
       "date": "2026-12-12",
+      "dependencies": {}
+    },
+    "v0.2.0": {
+      "url": "https://github.com/conkiubebong/tigr_x25519/releases/download/v0.2.0/tigr_x25519-v0.2.0.zip",
+      "sha256": "61715f07ac75076363ac2110fdf590fa109c7a4147f774e70ff3053e931f5b40",
+      "date": "2026-12-15",
       "dependencies": {}
     }
   },
@@ -14,7 +20,6 @@
     "x25519"
   ],
   "verified_targets": [
-    "windows-x64",
-    "linux-x64"
+    "windows-x64"
   ]
 }
