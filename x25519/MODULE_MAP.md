@@ -1,8 +1,8 @@
 ﻿# Module map
 
-**tigr-x25519**: X25519 key exchange.
+**tigr_x25519**: X25519 key exchange.
 
-- Distribution: `tigr-x25519`. Import: `x25519`. Dependencies: none.
+- Distribution: `tigr_x25519`. Import: `x25519`. Dependencies: none.
 
 ## Capabilities
 

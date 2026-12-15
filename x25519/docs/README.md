@@ -1,4 +1,4 @@
-# tigr-x25519 documentation
+# tigr_x25519 documentation
 
 - [Key exchange](key-exchange.md): making keys, agreeing on a secret, handling errors.
 - [API](api.md): every public function.

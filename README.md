@@ -1,11 +1,11 @@
-﻿# tigr-x25519
+﻿# tigr_x25519
 
 X25519 Diffie-Hellman key exchange (RFC 7748) over Curve25519, written in pure Tigr with a Montgomery ladder that does not branch on the secret scalar (see the [limits](x25519/docs/security.md)). For Windows x64 and Linux x64.
 
 ## Install
 
 ```
-daomai install tigr-x25519
+daomai install tigr_x25519
 ```
 
 ## Quick start

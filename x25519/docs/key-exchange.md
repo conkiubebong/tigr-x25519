@@ -8,7 +8,7 @@ Two parties each keep a 32-byte private key, send each other the matching public
 
 ## Private keys
 
-The module does not generate random numbers; you pass the 32 bytes in. One source of operating system randomness is `os_random_bytes(32)` from the `tigr-random` module (`rand.rand_os_windows` or `rand.rand_os_linux`). The seeded generators of a random number library are not suitable for keys.
+The module does not generate random numbers; you pass the 32 bytes in. One source of operating system randomness is `os_random_bytes(32)` from the `tigr_random` module (`rand.rand_os_windows` or `rand.rand_os_linux`). The seeded generators of a random number library are not suitable for keys.
 
 Any 32 bytes are accepted. The scalar is clamped as RFC 7748 describes, on a copy, so your list is not changed.
 
