@@ -1,6 +1,10 @@
 {
   "name": "tigr_x25519",
   "description": "X25519 Diffie-Hellman key exchange (RFC 7748) for Tigr.",
+  "summary": "X25519 Diffie-Hellman key exchange (RFC 7748) over Curve25519 in pure Tigr with a branch-free Montgomery ladder.",
+  "domain": "crypto",
+  "use_when": "Use it to derive shared secrets with Curve25519 (for example TLS 1.3); for NIST P-256 ECDH use tigr_p256.",
+  "keywords": ["x25519", "curve25519", "ecdh", "diffie-hellman", "rfc 7748", "key exchange", "montgomery"],
   "latest": "v0.2.0",
   "versions": {
     "v0.1.0": {
